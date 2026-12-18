@@ -1,0 +1,32 @@
+{
+  "schema": "ch4.capacity.v2",
+  "note": "每卡物理显存与基线必须来自实测并复核冻结；design_record 仅登记设计稿记录值，status=recorded_unverified，禁止当作实测或写入实验结果。禁止设人为显存上限。",
+  "gpus": [
+    {
+      "gpu_id": "gpu0",
+      "device_id": null,
+      "physical_bytes": null,
+      "base_bytes": null,
+      "source": "",
+      "status": "required_measurement",
+      "design_record": {
+        "mib": 32607,
+        "status": "recorded_unverified",
+        "source": "docs/实验顶层设计.md §2.1 原记录 32607 MiB/卡"
+      }
+    },
+    {
+      "gpu_id": "gpu1",
+      "device_id": null,
+      "physical_bytes": null,
+      "base_bytes": null,
+      "source": "",
+      "status": "required_measurement",
+      "design_record": {
+        "mib": 32607,
+        "status": "recorded_unverified",
+        "source": "docs/实验顶层设计.md §2.1 原记录 32607 MiB/卡"
+      }
+    }
+  ]
+}

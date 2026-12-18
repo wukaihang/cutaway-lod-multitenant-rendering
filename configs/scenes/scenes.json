@@ -1,0 +1,83 @@
+{
+  "task_id": "DELEGATE-ENG-003",
+  "note": "仅冻结可验证绑定的最小场景；不含实验数值。scene_id = S-<asset>-<A>-<T>-<L>。binding_status=bound 与 calibration_status=uncalibrated 独立记录：可绑定不等于性能已标定。",
+  "scenes": [
+    {
+      "scene_id": "S-D5-A1-T1-L0",
+      "asset_id": "D5",
+      "fields": ["vp", "zone_id"],
+      "trajectory": "A1",
+      "task_class": "T1",
+      "layout": "L0",
+      "quality_tiers": ["P0", "P1", "P2"],
+      "binding_status": "bound",
+      "calibration_status": "uncalibrated",
+      "notes": "T1=D5；vp 连续、zone_id 类别，禁止按连续量插值"
+    },
+    {
+      "scene_id": "S-D4-A1-T2-L0",
+      "asset_id": "D4",
+      "fields": ["labels", "attribute__seismic_amplitude"],
+      "trajectory": "A1",
+      "task_class": "T2",
+      "layout": "L0",
+      "quality_tiers": ["P0", "P1", "P2"],
+      "binding_status": "bound",
+      "calibration_status": "uncalibrated",
+      "notes": "T2=D4 正式体，有标签；性能待 E4-1 标定"
+    },
+    {
+      "scene_id": "S-D6-A2-T3-L1",
+      "asset_id": "D6",
+      "fields": ["strat", "lithok", "onz_lk"],
+      "trajectory": "A2",
+      "task_class": "T3",
+      "layout": "L1",
+      "quality_tiers": ["P0", "P1"],
+      "binding_status": "bound",
+      "calibration_status": "uncalibrated",
+      "notes": "T3=D6 正式 NetCDF 大块；x/y/z 坐标不得作为体字段"
+    },
+    {
+      "scene_id": "S-D7-A1-T4-L0",
+      "asset_id": "D7-original",
+      "fields": ["near_angle_stack_amplitude"],
+      "trajectory": "A1",
+      "task_class": "T4",
+      "layout": "L0",
+      "quality_tiers": ["P0", "P1", "P2"],
+      "binding_status": "bound",
+      "calibration_status": "uncalibrated",
+      "notes": "T4=D7 原裁剪；仅振幅，无解释标签"
+    },
+    {
+      "scene_id": "S-D7-A3-T4-L2",
+      "asset_id": "D7-original",
+      "fields": ["near_angle_stack_amplitude"],
+      "trajectory": "A3",
+      "task_class": "T4",
+      "layout": "L2",
+      "quality_tiers": ["P0", "P1"],
+      "binding_status": "bound",
+      "calibration_status": "uncalibrated",
+      "notes": "T4=D7 原裁剪；多视图"
+    },
+    {
+      "scene_id": "S-D4-A1-T5-L2",
+      "asset_id": "D4",
+      "fields": ["labels", "attribute__seismic_amplitude"],
+      "trajectory": "A1",
+      "task_class": "T5",
+      "layout": "L2",
+      "quality_tiers": ["P0", "P1", "P2"],
+      "binding_status": "bound",
+      "calibration_status": "uncalibrated",
+      "notes": "T5 多视图合法实例：D4 + L2（同一体三方位）；性能待标定"
+    }
+  ],
+  "excluded": {
+    "D7-extended": "A4 记录 3072/3072 键，尚缺扩展专属 manifest.json、amplitude.npy 和完整哈希核验，维持 FAIL_CLOSED",
+    "D6-preview": "仅 D6 重叠预览子区，不是正式 D6 体",
+    "D6-pilot-npz": "仅先导小样，禁止用于 D6 规模/显存主张"
+  }
+}

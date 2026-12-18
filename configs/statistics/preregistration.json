@@ -1,0 +1,163 @@
+{
+  "schema_version": "1.0",
+  "task_id": "DELEGATE-ENG-008",
+  "preregistered_at": null,
+  "draft_updated_at": "2026-12-17",
+  "ready_for_formal_collection": false,
+  "review_constraints": {
+    "status": "A2-R、B4 联调前仅作设计草案。旧分析器仍按 input_seq 单字段关联和全章统一有效性判断，当前输出不得用于正式推断。",
+    "client_identity": ["run_id", "session_id", "input_seq"],
+    "server_identity": ["run_id", "request_id"],
+    "chapter_endpoints": {"ch3": "latencies.L_first.quantiles.p95.value", "ch4": "rates.goodput"},
+    "pending": [
+      "第三章预览贡献 B3-2 对 B3-0，完整系统 B3-6 对 B3-0 单列",
+      "自适应增量 B3-6 对标定阶段选定的 B3-2、B3-3、B3-4 中最强合格者，候选相对降幅 5%",
+      "同一放置下更换租户规则，比较最差租户按时率并检验按时有效吞吐非劣界，候选相对损失上限 5%",
+      "比较去重载项、Preble 驱逐项适配和本文估计。协议、配置与统计联调完成后按 P4 预注册"
+    ]
+  },
+  "status": "预注册草案，未冻结。所有阈值与样本设置均为候选，真实先导与正式采集未启动。",
+  "design_basis": "docs/实验顶层设计.md §8、两章实验设计主比较、docs/顶层设计待办.md",
+  "record_unit": "independent_run",
+  "note": "一次独立运行或一个独立会话回放为实验单位；运行内连续帧只用于运行内分布，不得充当独立重复。",
+
+  "quantiles": {
+    "p50": {"p": 0.5, "min_samples": 5},
+    "p95": {"p": 0.95, "min_samples": 20},
+    "p99": {"p": 0.99, "min_samples": 100}
+  },
+  "quantile_note": "样本数低于 min_samples 即标 descriptive_only，P99 尾部不足只作描述；空样本标 undefined，不填默认值。",
+
+  "latency_metrics": {
+    "L_first": {
+      "start": "client_input",
+      "end": "client_valid_first",
+      "match": "input_seq",
+      "scope": "client",
+      "note": "首次有效反馈时延：客户端输入到首次满足状态与最低质量的帧呈现"
+    },
+    "L_fine": {
+      "start": "client_input",
+      "end": "client_fine_presented",
+      "match": "input_seq",
+      "scope": "client",
+      "note": "精帧呈现时延"
+    },
+    "L_srv": {
+      "start": "server_arrival",
+      "end": "server_encode_done",
+      "match": "request_id",
+      "scope": "server",
+      "note": "服务端完成时延：云端到达至规定格式编码完成"
+    },
+    "W": {
+      "start": "server_arrival",
+      "end": "server_queue_exit",
+      "match": "request_id",
+      "scope": "server",
+      "note": "排队等待：云端到达至实际开始执行"
+    },
+    "S": {
+      "start": "server_queue_exit",
+      "end": "server_encode_done",
+      "match": "request_id",
+      "scope": "server",
+      "note": "服务时间：实际出队开始执行至编码完成；与 W 分离，不重复累加"
+    }
+  },
+
+  "window": {
+    "require_explicit_window": true,
+    "start": null,
+    "end": null,
+    "note": "全局窗口留空则逐运行取 meta.window；按时率追踪到达窗口内请求的最终状态，有效吞吐按窗口内完成的按时有效请求计算；排空期单列。"
+  },
+
+  "validity": {
+    "min_independent_repeats": 3,
+    "min_independent_repeats_key": "min_independent_repeats",
+    "legacy_scope": "以下 primary_metric 与 primary_quantile 仅是第三章默认项，第四章有效性由 B4 按完成窗口单独核验",
+    "primary_metric": "L_first",
+    "primary_quantile": "p95",
+    "allowed_clock_levels": ["monotonic"],
+    "note": "browser_proxy 仅软件呈现代理语义，不推断物理显示时间，默认不作为主终点；跨机分项须附墙钟同步记录方可使用。"
+  },
+
+  "pairing": {
+    "fixed_fields": [
+      "input_fingerprint", "seed", "initial_state",
+      "link_profile", "hardware", "config_hash"
+    ],
+    "note": "配对块内上述字段必须一致，且每个比较同时含 treatment 与 baseline；运行顺序随机化或平衡交叉。"
+  },
+
+  "fairness": {
+    "miss_states": ["late", "expired", "rejected", "failed"],
+    "weighted": false,
+    "jain_undefined_when_all_zero": true,
+    "note": "零需求或目标为零单独登记；有需求但零交付的租户必须保留；全零服务量时 Jain 未定义；观察结束未恢复按右截尾记录。"
+  },
+
+  "bootstrap": {
+    "n_boot": 2000,
+    "alpha": 0.05,
+    "aggregation": "mean",
+    "seed": 20261217,
+    "note": "对独立运行块的配对差重采样，95% CI；不对运行内连续帧重采样。"
+  },
+
+  "comparisons": [
+    {
+      "id": "CH3-CORE",
+      "chapter": "ch3",
+      "metric_path": "latencies.L_first.quantiles.p95.value",
+      "baseline": "B3-0",
+      "treatment": "B3-6",
+      "direction": "lower",
+      "threshold": 0.25,
+      "threshold_unit": "relative_reduction",
+      "ci_rule": "improvement",
+      "primary": true,
+      "note": "核心交互收益：相对纯云首次有效反馈 P95 降幅≥25%，并满足质量与覆盖率要求"
+    },
+    {
+      "id": "CH4-CORE",
+      "chapter": "ch4",
+      "metric_path": "rates.goodput",
+      "baseline": "B4-6",
+      "treatment": "B4-9",
+      "direction": "higher",
+      "threshold": 0.05,
+      "threshold_unit": "relative_increase",
+      "ci_rule": "improvement",
+      "primary": true,
+      "note": "近饱和公共负载下，完成窗口服务端按时有效吞吐相对 B4-6 提高至少 5% 为候选门槛，服务端完成 P95 配套报告"
+    },
+    {
+      "id": "CH4-FAIR-WORST",
+      "chapter": "ch4",
+      "metric_path": "fairness.worst_ontime_rate",
+      "baseline": "B4-7",
+      "treatment": "B4-9",
+      "direction": "higher",
+      "threshold": null,
+      "threshold_unit": "absolute",
+      "ci_rule": "improvement",
+      "primary": false,
+      "note": "仅系统参照，不能归因于公平机制。固定放置的公平主比较待登记"
+    },
+    {
+      "id": "CH4-FAIR-GOODPUT",
+      "chapter": "ch4",
+      "metric_path": "rates.goodput",
+      "baseline": "B4-7",
+      "treatment": "B4-9",
+      "direction": "higher",
+      "threshold": -0.05,
+      "threshold_unit": "relative_increase",
+      "ci_rule": "non_inferiority",
+      "primary": false,
+      "note": "仅系统参照。候选非劣界为相对变化不低于 -5%，不得代替固定放置的公平主比较"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "task_id": "DELEGATE-ENG-003",
+  "source": "docs/audit/asset_inventory.md; manifests/audit/dataset_audit.tsv",
+  "rule": "类别量禁止插值；proxy 仅用保持合法类别的块内众数，连续量用块均值；fill 不参与有效聚合",
+  "field_kinds": ["continuous", "categorical", "spatial_coord", "metadata", "mask"],
+  "assets": {
+    "D1": {"labels": ["categorical", "int32", [0, 1, 2, 3, 4, 5]], "attribute__seismic_amplitude": ["continuous", "float32"], "spacing": ["spatial_coord", "float64"]},
+    "D2": {"labels": ["categorical", "int32", [1, 2, 3, 4, 5, 6, 7]], "attribute__seismic_amplitude": ["continuous", "float32"]},
+    "D3": {"labels": ["categorical", "int32", [0, 1, 2, 3, 4, 5]], "attribute__seismic_amplitude": ["continuous", "float32"]},
+    "D4": {"labels": ["categorical", "int32", [0, 1, 2, 3, 4, 5]], "attribute__seismic_amplitude": ["continuous", "float32"]},
+    "D5": {"vp": ["continuous", "float32", "m/s"], "zone_id": ["categorical", "uint8", 36], "metadata": ["metadata", "U2083"]},
+    "D6": {"strat": ["categorical", "int16", "fill=0"], "lithok": ["categorical", "int16", "fill=-127"], "onz_lk": ["categorical", "int16", "fill=-127"], "x": ["spatial_coord", "int32"], "y": ["spatial_coord", "int32"], "z": ["spatial_coord", "float32"]},
+    "D6-preview": {"strat": ["categorical", "int16", "fill=0"], "lithok": ["categorical", "int16", "fill=-127"], "onz_lk": ["categorical", "int16", "fill=-127"], "x": ["spatial_coord", "int32"], "y": ["spatial_coord", "int32"], "z": ["spatial_coord", "float32"]},
+    "D6-pilot-npz": {"labels": ["categorical", "int32", [0, 1, 2, 3, 4, 5, 6, 7, 8]], "attribute__model_uncertainty": ["continuous", "float32", "0..100"]},
+    "D7-original": {"near_angle_stack_amplitude": ["continuous", "float32", "no labels"]},
+    "D7-extended": {},
+    "D7-shared-chunks": {}
+  },
+  "notes": {
+    "D5": "vp 连续（m/s）；zone_id 为 uint8 类别量（36 类，含空值/water，类别集合未逐值冻结），禁止按连续量插值；合法类别不代表稀有薄层已保真",
+    "D6": "正式 NetCDF4 原生轴序 xyz，加载转 zyx；物理间距 x=100m,y=100m,z=0.5m（zyx=(0.5,100,100)）；strat fill=0、lithok/onz_lk fill=-127，各字段有效单元 235066366；x/y/z 为坐标不是体字段；D6-preview/D6-pilot-npz 不进入正式体",
+    "D7": "D7-original 仅振幅；D7-extended 无可用字段且 fail closed"
+  }
+}

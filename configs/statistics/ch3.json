@@ -1,0 +1,10 @@
+{
+  "scope": "ch3_pilot",
+  "ready_for_formal_collection": false,
+  "pairing": {
+    "fixed_fields": ["scene_id", "input_fingerprint", "seed", "initial_state", "link_profile", "hardware", "config_hash"]
+  },
+  "comparisons": [
+    {"id": "CH3-PROXY", "chapter": "ch3", "metric": "L_first", "quantile": "p95", "baseline": "B3-0", "treatment": "B3-2", "direction": "lower", "threshold": null, "primary": true}
+  ]
+}

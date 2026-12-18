@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://geo-cloud-rendering.local/schemas/dataset.schema.json",
+  "title": "DELEGATE-ENG-003 dataset catalog entry",
+  "type": "object",
+  "required": ["asset_id", "dataset_id", "admitted", "storage", "fields", "hash", "axis_order"],
+  "properties": {
+    "asset_id": {"type": "string"},
+    "dataset_id": {"type": "string"},
+    "design_role": {"type": "string"},
+    "admitted": {"type": "boolean"},
+    "storage": {"enum": ["npz", "npy", "netcdf4", "npy_chunks", "chunk_cache", "symlink_dir"]},
+    "source_path": {"type": "string"},
+    "upstream_shape_xyz": {"type": "string"},
+    "shape_zyx": {"type": ["array", "null"], "items": {"type": "integer"}, "minItems": 3, "maxItems": 3},
+    "fields": {"type": "array", "items": {"type": "string"}},
+    "crop_xyz": {"type": "string"},
+    "spacing": {"type": "string"},
+    "axis_order": {"enum": ["zyx", "xyz"]},
+    "size_bytes": {"type": ["integer", "null"]},
+    "coverage": {"type": "string"},
+    "notes": {"type": "string"},
+    "forbidden_use": {"type": "array", "items": {"type": "string"}},
+    "hash": {
+      "type": "object",
+      "required": ["algorithm", "status"],
+      "properties": {
+        "algorithm": {"type": "string"},
+        "recorded": {"type": ["string", "null"]},
+        "status": {"type": "string"},
+        "note": {"type": "string"}
+      }
+    }
+  },
+  "additionalProperties": false
+}

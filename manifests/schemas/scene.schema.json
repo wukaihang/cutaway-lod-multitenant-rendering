@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://geo-cloud-rendering.local/schemas/scene.schema.json",
+  "title": "DELEGATE-ENG-003 scene",
+  "type": "object",
+  "required": [
+    "scene_id", "asset_id", "fields", "trajectory", "task_class", "layout",
+    "quality_tiers", "binding_status", "calibration_status"
+  ],
+  "properties": {
+    "scene_id": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "asset_id": {"type": "string"},
+    "fields": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "trajectory": {"enum": ["A1", "A2", "A3"]},
+    "task_class": {"enum": ["T1", "T2", "T3", "T4", "T5"]},
+    "layout": {"enum": ["L0", "L1", "L2"]},
+    "quality_tiers": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "binding_status": {"enum": ["bound"]},
+    "calibration_status": {"enum": ["uncalibrated", "calibrated"]},
+    "notes": {"type": "string"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"task_class": {"const": "T1"}}, "required": ["task_class"]},
+      "then": {
+        "properties": {
+          "asset_id": {"const": "D5"},
+          "fields": {"items": {"enum": ["vp", "zone_id"]}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"task_class": {"const": "T2"}}, "required": ["task_class"]},
+      "then": {
+        "properties": {
+          "asset_id": {"const": "D4"},
+          "fields": {"items": {"enum": ["labels", "attribute__seismic_amplitude"]}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"task_class": {"const": "T3"}}, "required": ["task_class"]},
+      "then": {
+        "properties": {
+          "asset_id": {"const": "D6"},
+          "fields": {"items": {"enum": ["strat", "lithok", "onz_lk"]}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"task_class": {"const": "T4"}}, "required": ["task_class"]},
+      "then": {
+        "properties": {
+          "asset_id": {"const": "D7-original"},
+          "fields": {"items": {"enum": ["near_angle_stack_amplitude"]}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"task_class": {"const": "T5"}}, "required": ["task_class"]},
+      "then": {
+        "properties": {
+          "asset_id": {"enum": ["D4", "D5", "D6", "D7-original"]},
+          "layout": {"enum": ["L1", "L2"]}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"task_class": {"const": "T5"}, "asset_id": {"const": "D4"}},
+             "required": ["task_class", "asset_id"]},
+      "then": {"properties": {"fields": {"items": {"enum": ["labels", "attribute__seismic_amplitude"]}}}}
+    },
+    {
+      "if": {"properties": {"task_class": {"const": "T5"}, "asset_id": {"const": "D5"}},
+             "required": ["task_class", "asset_id"]},
+      "then": {"properties": {"fields": {"items": {"enum": ["vp", "zone_id"]}}}}
+    },
+    {
+      "if": {"properties": {"task_class": {"const": "T5"}, "asset_id": {"const": "D6"}},
+             "required": ["task_class", "asset_id"]},
+      "then": {"properties": {"fields": {"items": {"enum": ["strat", "lithok", "onz_lk"]}}}}
+    },
+    {
+      "if": {"properties": {"task_class": {"const": "T5"}, "asset_id": {"const": "D7-original"}},
+             "required": ["task_class", "asset_id"]},
+      "then": {"properties": {"fields": {"items": {"enum": ["near_angle_stack_amplitude"]}}}}
+    }
+  ],
+  "additionalProperties": false
+}

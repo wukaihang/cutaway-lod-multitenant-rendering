@@ -1,0 +1,94 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "event.schema.json",
+  "title": "ENG-004 流式事件记录",
+  "description": "docs/protocols/protocol.md §2/§3/§6；每个时间戳注明产生端、时钟、接口含义和跨机可比性。ID 分层：input=(session_id,input_seq)，request=request_id，version=(session_id,input_seq,state_generation)，feedback 携带 request_id+version+quality+payload_sha256。",
+  "type": "object",
+  "required": ["event_id", "kind", "timestamp", "session_id", "input_seq", "scope", "payload"],
+  "properties": {
+    "event_id": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "kind": {"type": "string", "enum": [
+      "client_input", "client_proxy_presented", "client_proxy_qualified",
+      "client_valid_first", "client_fine_presented", "client_converged",
+      "client_decode_done", "client_validated", "client_composed",
+      "uplink_sent", "downlink_recv", "server_arrival", "server_queue_exit",
+      "server_render_start", "server_render_done", "server_readback_done",
+      "server_encode_done", "server_data_ready"
+    ]},
+    "timestamp": {"$ref": "#/definitions/timestamp"},
+    "request_id": {"type": ["string", "null"], "pattern": "\\S"},
+    "session_id": {"type": "string", "pattern": "\\S"},
+    "input_seq": {"type": "integer", "minimum": 0},
+    "scope": {"type": "string"},
+    "payload": {
+      "type": "object",
+      "description": "下游按需读取：source/proxy_level/cloud_tier 区分代理与精帧；quality/version/payload_sha256 用于合格性与内容一致性核查。",
+      "properties": {
+        "source": {"type": "string", "enum": ["proxy", "fine", "stable"]},
+        "proxy_level": {"type": "string"},
+        "cloud_tier": {"type": "string"},
+        "source_event_id": {"type": "string", "pattern": "\\S"},
+        "feedback_source": {"type": "string"},
+        "stable": {"type": "boolean"},
+        "target_met": {"type": "boolean"},
+        "qualified": {"type": "boolean"},
+        "is_proxy": {"type": "boolean"},
+        "is_fine": {"type": "boolean"},
+        "payload_sha256": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$"},
+        "version": {
+          "type": "object",
+          "properties": {
+            "session_id": {"type": "string", "pattern": "\\S"},
+            "input_seq": {"type": "integer", "minimum": 0},
+            "state_generation": {"type": "integer"}
+          }
+        },
+        "quality": {
+          "type": "object",
+          "properties": {
+            "proxy_level": {"type": "string"},
+            "width": {"type": "integer", "minimum": 1},
+            "height": {"type": "integer", "minimum": 1},
+            "sample_step": {"type": "number", "exclusiveMinimum": 0},
+            "encode_tier": {"type": "string"},
+            "is_fine": {"type": "boolean"}
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"kind": {"enum": [
+        "uplink_sent", "server_arrival", "server_queue_exit",
+        "server_render_start", "server_render_done", "server_readback_done",
+        "server_encode_done", "server_data_ready", "downlink_recv",
+        "client_decode_done", "client_validated", "client_composed", "client_fine_presented"
+      ]}}},
+      "then": {"required": ["request_id"], "properties": {"request_id": {"type": "string"}}}
+    },
+    {
+      "if": {"properties": {"kind": {"const": "client_valid_first"}}},
+      "then": {"properties": {"payload": {"required": ["source_event_id"]}}}
+    },
+    {
+      "if": {"properties": {"kind": {"const": "client_converged"}}},
+      "then": {"properties": {"payload": {"required": ["stable", "target_met"]}}}
+    }
+  ],
+  "definitions": {
+    "timestamp": {
+      "type": "object",
+      "required": ["value", "domain", "endpoint", "host", "note", "cross_machine_comparable"],
+      "properties": {
+        "value": {"type": "number"},
+        "domain": {"type": "string", "enum": [
+          "host_monotonic", "host_wall", "browser_proxy", "logical"]},
+        "endpoint": {"type": "string", "enum": ["client", "server"]},
+        "host": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "note": {"type": "string"},
+        "cross_machine_comparable": {"const": false}
+      }
+    }
+  }
+}

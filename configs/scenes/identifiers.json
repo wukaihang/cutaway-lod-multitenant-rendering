@@ -1,0 +1,22 @@
+{
+  "task_id": "DELEGATE-ENG-003",
+  "rule": "A1-A3 / T1-T5 / L0-L2 唯一无冲突；任务类绑定按顶层设计 §4.3 固定；场景可绑定与性能已标定是两个独立状态，不得把绑定冻结当作性能已标定",
+  "trajectories": {
+    "A1": {"label": "平滑环绕/平移", "frozen": false, "params": ["camera_path", "input_timing", "clipping", "transfer_function_id"]},
+    "A2": {"label": "缩放与剖切", "frozen": false, "params": ["camera_path", "clip_planes", "transfer_function_id"]},
+    "A3": {"label": "快速旋转与视角跳变", "frozen": false, "params": ["camera_path", "view_jumps", "transfer_function_id"]}
+  },
+  "task_classes": {
+    "T1": {"label": "小型双字段任务", "asset": "D5", "allowed_assets": ["D5"], "frozen": true, "binding_status": "bound", "calibration_status": "uncalibrated"},
+    "T2": {"label": "中型有标签任务", "asset": "D4", "allowed_assets": ["D4"], "frozen": true, "binding_status": "bound", "calibration_status": "uncalibrated"},
+    "T3": {"label": "大型多属性任务", "asset": "D6", "allowed_assets": ["D6"], "frozen": true, "binding_status": "bound", "calibration_status": "uncalibrated"},
+    "T4": {"label": "超大规模单振幅任务", "asset": "D7-original", "allowed_assets": ["D7-original"], "frozen": true, "binding_status": "bound", "calibration_status": "uncalibrated"},
+    "T5": {"label": "多对象/多视图组合", "asset": null, "allowed_assets": ["D4", "D5", "D6", "D7-original"], "layout_rule": ["L1", "L2"], "frozen": true, "binding_status": "bound", "calibration_status": "uncalibrated"}
+  },
+  "layouts": {
+    "L0": {"label": "单视图", "frozen": false},
+    "L1": {"label": "一主两副", "frozen": false},
+    "L2": {"label": "同一体三方位", "frozen": false}
+  },
+  "note": "相机路径、传递函数 ID、面板集合须由 ENG-005 在先导后冻结；本表不含实验数值；所有任务类性能待 E4-1 标定"
+}

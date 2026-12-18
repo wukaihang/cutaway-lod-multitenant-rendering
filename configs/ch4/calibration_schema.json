@@ -1,0 +1,29 @@
+{
+  "schema": "ch4.calibration.v2",
+  "required_in_each_sample": {
+    "device_id": "实测设备唯一标识，逐卡匹配 capacity.device_id",
+    "crop_id": "含范围与版本的资产标识，逐任务匹配 TaskResourceSpec.asset_key",
+    "revision": "冻结标定批次，逐任务匹配 calibration_revision",
+    "synthetic": "布尔值，合成记录只能在离线合成路径使用",
+    "completed": "仅接受布尔 true，在线更新由已完成观测生产者提供",
+    "expired": "仅接受布尔 false，数据提供方负责查验有效期"
+  },
+  "service": {
+    "shape": "{gpu_id: {H0|H1|H2|H3: {setup|render|readback|encode: [样本]}}}",
+    "sample": {"value": "实测秒数", "sample_id": "帧/运行唯一标识", "source": "实测运行或记录文件路径", "note": "可选"},
+    "min_samples": 12,
+    "note": "门槛来自设计 §8.4 每卡每态至少 12 个有效帧，仅作初始标定检查；不是执行耗时。缺任一阶段即拒绝预测。"
+  },
+  "reload": {
+    "shape": "{gpu_id: {asset_key: [样本]}}",
+    "sample": {"reload_seconds": "实测重载秒数", "reuse_probability": "历史复用概率[0,1]", "sample_id": "唯一标识", "source": "实测来源", "note": "可选"},
+    "min_samples": 3,
+    "note": "Ê_reload = 实测复用概率均值 × 实测重载时间均值。无实测标定且 λ>0 时拒绝估计。"
+  },
+  "rules": [
+    "禁止无来源裸数值；缺 sample_id/source 一律拒绝导入。",
+    "禁止用估算、相邻帧或历史默认值填充缺失标定。",
+    "在线决策不得读取未来请求、未来画质或未来执行耗时。",
+    "所有数值只用于离线功能校验的样本不得写入实验记录。"
+  ]
+}

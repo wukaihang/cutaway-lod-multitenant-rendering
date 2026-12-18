@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "terminal.schema.json",
+  "title": "ENG-004 请求终态记录",
+  "description": "docs/protocols/protocol.md §5；六类终态互斥且对账守恒，失败须细分原因。单条记录只能表达一个终态；重复到达/重复终态由 reconcile 在流级按 request_id 多重集检测。",
+  "type": "object",
+  "required": ["request_id", "state", "reason", "observed_at"],
+  "properties": {
+    "request_id": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "session_id": {"type": ["string", "null"], "pattern": "\\S", "description": "可选；与事件按 (session_id,input_seq) 联查。"},
+    "input_seq": {"type": ["integer", "null"], "minimum": 0},
+    "state": {"type": "string", "enum": [
+      "ontime", "late", "expired", "superseded", "rejected", "failed"]},
+    "reason": {"type": "string"},
+    "observed_at": {"$ref": "#/definitions/timestamp"},
+    "detail": {
+      "type": "object",
+      "description": "is_proxy=true、source=proxy、feedback_source=proxy 任一标记均隔离为纯代理；不得并入云端请求守恒。",
+      "properties": {
+        "is_proxy": {"type": "boolean"},
+        "source": {"type": "string"},
+        "feedback_source": {"type": "string"},
+        "phase": {"type": "string"}
+      }
+    }
+  },
+  "definitions": {
+    "timestamp": {
+      "type": "object",
+      "required": ["value", "domain", "endpoint", "host", "note", "cross_machine_comparable"],
+      "properties": {
+        "value": {"type": "number"},
+        "domain": {"type": "string", "enum": [
+          "host_monotonic", "host_wall", "browser_proxy", "logical"]},
+        "endpoint": {"type": "string", "enum": ["client", "server"]},
+        "host": {"type": "string", "minLength": 1, "pattern": "\\S"},
+        "note": {"type": "string"},
+        "cross_machine_comparable": {"const": false}
+      }
+    }
+  }
+}

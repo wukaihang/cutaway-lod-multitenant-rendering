@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "task_id": "DELEGATE-ENG-008",
+  "description": "离线统计 CLI 的字段依赖清单；required_by 指明该字段支持的统计项，缺失即拒绝相应强结论。",
+  "sources": {
+    "src.protocol": {
+      "status": "available",
+      "usage": "Event / TerminalRecord / clock_difference / reconcile 直接反序列化并参与统计",
+      "symbols": ["Event", "EventKind", "TerminalRecord", "TerminalState", "reconcile", "clock_difference", "Timestamp", "ClockDomain"]
+    },
+    "src.metrics": {
+      "status": "present_pending_integration",
+      "usage": "src/metrics 已存在，A2-R、B4 尚待对齐身份、时钟、纯代理、完成窗口与六终态",
+      "symbols": ["compute_latencies", "terminal_counts"]
+    }
+  },
+  "records": {
+    "run": {
+      "required_fields": ["run_id", "method", "block_id", "input_fingerprint", "seed", "window.start", "window.end"],
+      "recommended_fields": ["role", "session_id", "initial_state", "link_profile", "hardware", "config_hash", "note"]
+    },
+    "event": {
+      "required_fields": ["event.event_id", "event.kind", "event.timestamp", "event.timestamp.value", "event.timestamp.domain", "event.timestamp.endpoint", "event.timestamp.host"],
+      "recommended_fields": ["event.request_id", "event.session_id", "event.input_seq", "event.payload"]
+    },
+    "terminal": {
+      "required_fields": ["record.request_id", "record.state", "record.observed_at", "record.observed_at.value"],
+      "recommended_fields": ["record.reason", "record.detail"]
+    },
+    "request": {
+      "required_fields": ["record.request_id", "record.session_id", "record.tenant_id"],
+      "recommended_fields": ["record.arrival", "record.arrival.value", "record.deadline", "record.scene_state", "record.version", "record.min_quality", "record.target_quality", "record.service_hint"]
+    },
+    "feedback": {
+      "required_fields": ["record.request_id", "record.version", "record.quality"],
+      "recommended_fields": ["record.scene_state", "record.payload_sha256", "record.produced_at", "record.is_proxy", "record.explicit_refinement"]
+    },
+    "metric": {
+      "required_fields": ["run_id", "metric_id", "value"],
+      "recommended_fields": ["unit", "source", "scope"]
+    }
+  },
+  "field_dependencies": [
+    {"field": "run.run_id", "required_by": ["独立运行单元", "终态对账", "配对块"]},
+    {"field": "run.method", "required_by": ["严格配对", "配对差", "bootstrap"]},
+    {"field": "run.block_id", "required_by": ["严格配对块", "配对差", "bootstrap 重采样单元"]},
+    {"field": "run.input_fingerprint", "required_by": ["配对一致性校验（固定外部输入）"]},
+    {"field": "run.seed", "required_by": ["配对一致性校验（随机种子）"]},
+    {"field": "run.window.start, run.window.end", "required_by": ["覆盖率窗口", "按时率到达窗口", "有效吞吐", "右截尾恢复"]},
+    {"field": "event.kind", "required_by": ["计时端点识别", "覆盖率", "到达识别"]},
+    {"field": "event.timestamp.value/domain/endpoint/host", "required_by": ["同机单调作差", "跨机墙钟可比性判定", "禁止负时长"]},
+    {"field": "event.session_id + event.input_seq (within run_id)", "required_by": ["首次有效反馈/精帧覆盖率", "L_first/L_fine 端点匹配"]},
+    {"field": "event.request_id", "required_by": ["服务端时延端点匹配", "核对到达重数，不提前转集合"]},
+    {"field": "terminal.request_id", "required_by": ["六终态互斥对账", "守恒", "按时率"]},
+    {"field": "terminal.state", "required_by": ["六终态分类", "有效吞吐", "公平 x_i", "连续失约与恢复"]},
+    {"field": "terminal.observed_at", "required_by": ["窗口归属", "连续失约时序", "右截尾"]},
+    {"field": "request.tenant_id", "required_by": ["租户按时率", "Jain 指数", "最差租户", "零交付会话"]},
+    {"field": "request.session_id", "required_by": ["零交付会话", "独立会话回放单元"]},
+    {"field": "request.arrival", "required_by": ["到达窗口归属", "按时率分母"]},
+    {"field": "feedback.version/quality", "required_by": ["错误替换负向对照（乱序回放）"]}
+  ]
+}

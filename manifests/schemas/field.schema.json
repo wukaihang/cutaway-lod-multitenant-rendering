@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://geo-cloud-rendering.local/schemas/field.schema.json",
+  "title": "DELEGATE-ENG-003 field spec",
+  "type": "object",
+  "required": ["name", "kind", "dtype"],
+  "properties": {
+    "name": {"type": "string"},
+    "kind": {"enum": ["continuous", "categorical", "spatial_coord", "metadata", "mask"]},
+    "dtype": {"type": "string"},
+    "fill_value": {"type": ["integer", "number", "null"]},
+    "categories": {"type": "array", "items": {"type": "integer"}},
+    "category_count": {"type": ["integer", "null"], "minimum": 0},
+    "categories_unverified": {"type": "boolean"},
+    "units": {"type": "string"},
+    "interpolation_allowed": {"type": "boolean"},
+    "note": {"type": "string"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"kind": {"const": "categorical"}}, "required": ["kind"]},
+      "then": {
+        "anyOf": [
+          {"required": ["categories"]},
+          {"required": ["category_count"]},
+          {"required": ["categories_unverified"], "properties": {"categories_unverified": {"const": true}}}
+        ],
+        "properties": {"interpolation_allowed": {"const": false}}
+      }
+    }
+  ],
+  "additionalProperties": false
+}

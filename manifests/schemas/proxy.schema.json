@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://geo-cloud-rendering.local/schemas/proxy.schema.json",
+  "title": "DELEGATE-ENG-003 proxy spec",
+  "type": "object",
+  "required": ["proxy_id", "source_asset_id", "field_name", "field_kind", "source_shape_zyx", "proxy_shape_zyx", "downsample_zyx", "aggregation"],
+  "properties": {
+    "proxy_id": {"type": "string"},
+    "source_asset_id": {"type": "string"},
+    "field_name": {"type": "string"},
+    "field_kind": {"enum": ["continuous", "categorical"]},
+    "source_shape_zyx": {"type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 3, "maxItems": 3},
+    "proxy_shape_zyx": {"type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 3, "maxItems": 3},
+    "downsample_zyx": {"type": "array", "items": {"type": "integer", "minimum": 1}, "minItems": 3, "maxItems": 3},
+    "aggregation": {"enum": ["block_mean", "mode_ignore_fill"]},
+    "origin_zyx": {"type": "array", "items": {"type": "integer"}, "minItems": 3, "maxItems": 3},
+    "fill_value": {"type": ["integer", "number", "null"]},
+    "notes": {"type": "string"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"field_kind": {"const": "categorical"}}, "required": ["field_kind"]},
+      "then": {"properties": {"aggregation": {"const": "mode_ignore_fill"}}}
+    },
+    {
+      "if": {"properties": {"field_kind": {"const": "continuous"}}, "required": ["field_kind"]},
+      "then": {"properties": {"aggregation": {"const": "block_mean"}}}
+    }
+  ],
+  "additionalProperties": false
+}

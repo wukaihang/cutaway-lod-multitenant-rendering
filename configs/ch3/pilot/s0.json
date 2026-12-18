@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "stage": "S0",
+  "purpose": "protocol_diagnostic_only",
+  "asset_id": "D3",
+  "field": "attribute__seismic_amplitude",
+  "layout": "L0",
+  "size_px": [640, 360],
+  "format": "PNG",
+  "physical_gpu": 1,
+  "sample_step": 1.0,
+  "proxy_factor_zyx": [4, 4, 4],
+  "cases": [
+    {"azimuth_deg": 0, "phase": "active", "fault": null},
+    {"azimuth_deg": 20, "phase": "active", "fault": "stale"},
+    {"azimuth_deg": 75, "phase": "active", "fault": null},
+    {"azimuth_deg": 90, "phase": "active", "fault": "wrong_scene"},
+    {"azimuth_deg": 120, "phase": "active", "fault": "proxy_only"},
+    {"azimuth_deg": 140, "phase": "active", "fault": "missing"},
+    {"azimuth_deg": 155, "phase": "static", "fault": null}
+  ]
+}

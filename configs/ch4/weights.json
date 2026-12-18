@@ -1,0 +1,8 @@
+{
+  "schema": "ch4.weights.v1",
+  "lambda_reload": 1.0,
+  "mu_deadline": 1.0,
+  "reload_window": null,
+  "status": "待先导冻结",
+  "note": "J = W + S + λ·Ê_reload + μ·[F-d]^+。λ、μ 与预测窗口是设计参数而非耗时；冻结前仅供离线功能校验，不得写入实验结果。λ=0 对应 E4-6 关闭后续重载项的消融。"
+}
