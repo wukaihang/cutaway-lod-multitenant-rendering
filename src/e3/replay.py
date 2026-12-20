@@ -87,8 +87,8 @@ def load_arrays(folder, desc, kind, pairs, ids):
     return meta, np.concatenate(table), np.vstack(samples), np.ascontiguousarray(pairs[order])
 
 
-def library():
-    lib = ct.CDLL(str(CACHE/"select.so"))
+def library(cache=None):
+    lib = ct.CDLL(str((cache if cache is not None else CACHE)/"select.so"))
     f = np.ctypeslib.ndpointer(np.float64,flags="C_CONTIGUOUS")
     i = ct.c_int
     lib.select_lod.argtypes=[i,f,f,f,f,f,f,i,i,np.ctypeslib.ndpointer(np.int8,flags="C_CONTIGUOUS"),f]

@@ -7,9 +7,11 @@ import tempfile
 from src.e3.environment import BASE, ROOT, require_run
 
 
-def build(compiler):
-    require_run()
-    folder = BASE/"packed"
+def build(compiler, *, base=None):
+    if base is None:
+        require_run()
+        base = BASE
+    folder = base/"packed"
     folder.mkdir(parents=True,exist_ok=True)
     for name in ("select","quality"):
         source = ROOT/"src/e3"/(name+".cpp")

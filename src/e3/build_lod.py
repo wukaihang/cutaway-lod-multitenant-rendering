@@ -17,9 +17,9 @@ from .prepare import BLOCK, EXPECTED, require
 DIVISORS = (2, 4, 8, 16)
 
 
-def native():
+def native(*, workdir=None):
     cpp = Path(__file__).with_name("qem.cpp")
-    with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+    with tempfile.TemporaryDirectory(dir=OUT if workdir is None else workdir) as tmp:
         obj = Path(tmp) / "qem.so"
         subprocess.run(["g++", "-std=c++17", "-Wall", "-Wextra", "-O3", "-shared",
                     "-fPIC", str(cpp), "-o", str(obj)], check=True)
