@@ -140,3 +140,12 @@ class Sweep:
                 self.pick[ids] = valid_costs.argmin(axis=1)
         # Keep counts for inactive tiles too, so newly exposed layers are current.
         return np.where(mask, self.pick, -1)
+
+
+def load_index(path, pilot):
+    """Refuse different block order or a different QEM cost/error table."""
+    with np.load(path, allow_pickle=False) as data:
+        for key in ("scene", "count", "surface", "bounds"):
+            if not np.array_equal(data[key], pilot[key]):
+                raise ValueError(f"Pilot and section index differ in {key}")
+        return SectionIndex(**{k: data[k] for k in SectionIndex.__dataclass_fields__})
