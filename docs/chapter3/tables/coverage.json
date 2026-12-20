@@ -1,0 +1,84 @@
+{
+  "pairs": 13681,
+  "unique": 13681,
+  "seeds_per_pair": {
+    "2": 742,
+    "3": 1309,
+    "4": 3213,
+    "5": 4752,
+    "6": 3197,
+    "7": 468
+  },
+  "trajectories": [
+    {
+      "seed": 3101,
+      "unique": 3570,
+      "observations": 1468228,
+      "median_per_frame": 1515.0,
+      "frame450": 1767
+    },
+    {
+      "seed": 3102,
+      "unique": 1074,
+      "observations": 479749,
+      "median_per_frame": 544.0,
+      "frame450": 661
+    },
+    {
+      "seed": 3103,
+      "unique": 830,
+      "observations": 178069,
+      "median_per_frame": 130.0,
+      "frame450": 130
+    },
+    {
+      "seed": 3104,
+      "unique": 4304,
+      "observations": 1138838,
+      "median_per_frame": 1117.0,
+      "frame450": 1248
+    },
+    {
+      "seed": 3105,
+      "unique": 12838,
+      "observations": 7241716,
+      "median_per_frame": 8935.5,
+      "frame450": 9631
+    },
+    {
+      "seed": 3106,
+      "unique": 10759,
+      "observations": 5669653,
+      "median_per_frame": 7246.5,
+      "frame450": 7178
+    },
+    {
+      "seed": 3107,
+      "unique": 7450,
+      "observations": 4847761,
+      "median_per_frame": 5268.0,
+      "frame450": 6476
+    },
+    {
+      "seed": 3108,
+      "unique": 9073,
+      "observations": 4255157,
+      "median_per_frame": 4338.5,
+      "frame450": 5512
+    },
+    {
+      "seed": 3109,
+      "unique": 11387,
+      "observations": 6224258,
+      "median_per_frame": 6420.5,
+      "frame450": 9019
+    },
+    {
+      "seed": 3110,
+      "unique": 3196,
+      "observations": 2212319,
+      "median_per_frame": 2541.5,
+      "frame450": 2742
+    }
+  ]
+}

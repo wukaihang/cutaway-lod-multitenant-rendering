@@ -1,0 +1,14 @@
+{
+  "purpose": "Exploratory quality audit with disjoint camera seeds. Do not merge into the primary comparison.",
+  "scenes": ["D1", "D2", "D3"],
+  "seeds": [3201,3202,3203,3204,3205,3206,3207,3208,3209,3210],
+  "divisor": 4,
+  "methods": ["B32","B33","FLAT","FCH_CAFE","FLOOR"],
+  "floor": "max(a,1/divisor) for surface error only. Keep b unchanged.",
+  "frame_start": 5,
+  "frame_stride": 10,
+  "surface_stride": 8,
+  "surface_phase": 4,
+  "outcomes": ["visible_surface_p95_m","whole_block_rms_m","D1_visible_pair_p95_m"],
+  "decision": "Keep the original main analysis. Check for a trade-off on all listed outcomes and report losses."
+}

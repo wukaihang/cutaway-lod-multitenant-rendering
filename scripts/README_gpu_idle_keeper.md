@@ -1,9 +1,39 @@
 # GPU 占位常用命令
 
-在仓库根目录执行：
+## 本项目 GPU 1 的自动交接
+
+在仓库根目录操作。守护服务通过 `scripts/gpu_idle_keeper.py hold --gpu 1` 占位。每秒检查一次，连续两次满足显存不超过 128 MiB、利用率不超过 5%、无其他计算或图形作业时启动。忽略 Xorg，遇到其他作业只终止自己的占位子进程。设备按 UUID 和 PCI 地址核对。
+
+`src.e3.pilot` 已自动申请用卡。其他命令需要在启动前释放显存时，使用以下入口，将示例中的查询命令换成实际任务。
 
 ```bash
-cd /home/wukaihang/projects/multi-gpu-geological-rendering
+python3 -m scripts.gpu1 run nvidia-smi -i 1
+```
+
+任务按本用户的文件锁串行执行。守护进程回收占位子进程后，任务才能启动。退出或异常中断后，内核自动释放锁。包装命令通过 UUID 只暴露物理 GPU 1，CUDA 程序内使用逻辑设备 0。绕过入口直接启动的程序只能在驱动显示其进程后触发让卡，可能在首次分配时遇到显存不足。
+
+查看服务、日志和停止服务的命令如下。当前为用户级临时服务，用户管理器停止或主机重启时结束。
+
+```bash
+systemctl --user status cutaway-gpu1-keeper
+journalctl --user -u cutaway-gpu1-keeper -n 30
+systemctl --user stop cutaway-gpu1-keeper
+```
+
+如需在服务停止后重新启动，在本仓库根目录运行以下命令。
+
+```bash
+systemd-run --user --unit=cutaway-gpu1-keeper --collect \
+  --property=Restart=on-failure --property=RestartSec=4 \
+  --working-directory="$PWD" /usr/bin/python3 -m scripts.gpu1 monitor
+```
+
+## 手动占位命令
+
+以下命令仅供没有运行自动交接服务时使用。在仓库根目录执行。
+
+```bash
+cd /home/wukaihang/projects/cutaway-lod-multitenant-rendering
 ```
 
 默认行为：每次启动在 60%–80% 显存、40%–70% 算力区间内随机取值（显存启动时随机选一次，算力每 2 秒在区间内随机重选目标）。

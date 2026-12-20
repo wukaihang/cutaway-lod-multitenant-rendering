@@ -363,7 +363,11 @@ def run_holder(
     allocations: list[int] = []
     try:
         driver.init()
-        context = driver.create_context(gpu_index)
+        pinned = os.environ.get("CUTAWAY_HOLDER_UUID")
+        if pinned and (os.environ.get("CUDA_VISIBLE_DEVICES") != pinned
+                       or read_gpu_snapshots()[gpu_index].uuid != pinned):
+            raise CudaError("GPU UUID mismatch")
+        context = driver.create_context(0 if pinned else gpu_index)
         free_bytes, total_bytes = driver.memory_info()
         initial_used = total_bytes - free_bytes
         target_fraction = random.uniform(min_fraction, max_fraction)
