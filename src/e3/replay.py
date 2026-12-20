@@ -159,12 +159,15 @@ class MeshRenderer:
         arrays=load_arrays(folder,desc,kind,build,ids)
         n=len(arrays[0])
         draws=[]
+        self.geometry_buffers=[]
         idx=0
         for name in desc["names"]:
             d=folder/name
             nv=np.load(d/"vertices.npy",mmap_mode="r")
             faces=np.load(d/(kind_for(d,kind)+"-faces.npy"),mmap_mode="r")
-            vao=ctx.vertex_array(program,[(ctx.buffer(nv),"3f","position")],ctx.buffer(faces))
+            vertex, index = ctx.buffer(nv), ctx.buffer(faces)
+            self.geometry_buffers.extend((vertex,index))
+            vao=ctx.vertex_array(program,[(vertex,"3f","position")],index)
             count=len(np.load(d/"meta.npy"))
             draws.append((vao,ctx.buffer(reserve=count*20),slice(idx,idx+count)))
             idx+=count

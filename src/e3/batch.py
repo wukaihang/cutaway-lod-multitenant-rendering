@@ -27,10 +27,14 @@ def external_traces(scene):
     points=np.load(folder/name/"samples.npy")
     build=np.repeat(points[:,None,:],2,axis=1)
     manifest={}
-    for seed in SEEDS:
+    for seed in (3001,*SEEDS):
         path=dest/f"{seed}.npz"
         trace=generate(seed,build)
-        if not path.exists():
+        if path.exists():
+            with np.load(path) as old:
+                if not all(np.array_equal(old[key],val) for key,val in trace.items()):
+                    raise ValueError(f"Frozen input changed: {path}")
+        else:
             np.savez(path,**trace)
         manifest[seed]=dict(sha256=digest(path),build_index=trace["build_index"])
     (dest/"manifest.json").write_text(json.dumps(manifest,indent=2))
@@ -41,6 +45,9 @@ def plan(scene, group):
         jobs=[(m,4) for m in CORE]
     elif group=="budgets":
         jobs=[(m,d) for m in CORE for d in (8,2)]
+    elif group=="joint":
+        # Medium is already captured by the scene groups. D1 has all tiers.
+        jobs=[(m,d) for m in ("B32","B33","FCH_CAFE","FLAT") for d in (2,8)]
     elif group=="ablation":
         jobs=[(m,4) for m in ("B31","QEM_CAFE","HEIGHT","GREEDY")]
     else:
@@ -73,9 +80,11 @@ def completed(dest, card, hashes):
 def matrix(groups=GROUPS):
     schedule=[]
     for group in groups:
-        if group not in GROUPS:
+        if group not in (*GROUPS,"joint"):
             raise ValueError(group)
         scenes = STEPS if group=="synthetic" else [group if group in ("D2","D3","full") else "D1"]
+        if group=="joint":
+            scenes = ["D2","D3","full"]
         for scene in scenes:
             schedule.extend(plan(scene,group))
     if len(set(schedule)) != len(schedule):
@@ -128,7 +137,7 @@ def submit(groups, card, lock):
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
-    parser.add_argument("groups",nargs="+",choices=GROUPS)
+    parser.add_argument("groups",nargs="+",choices=(*GROUPS,"joint"))
     parser.add_argument("--plan",action="store_true")
     args = parser.parse_args()
     if args.plan:

@@ -13,6 +13,7 @@ export FROM
 
 help:
 	@echo 'Offline    make test | inputs | inputs-all | e3-plan | e4-plan'
+	@echo 'Shared     make mac-check | e3-calibrate MODE=FLAT | python -m scripts.campaign --help'
 	@echo 'Rental     make probe | verify  (set CUTAWAY_RUN first)'
 	@echo 'Chapter 3  e3-prepare > e3-check > e3-core > e3-core-evaluate'
 	@echo 'Extensions e3-budgets | e3-ablation | e3-external | e3-scale | e3-synthetic'
@@ -110,3 +111,15 @@ e4-plan:
 	$(PYTHON) -m scripts.scale plan --devices "$(DEVICES)"
 e4-pilot: chapter4 gpu native
 	$(PYTHON) -m scripts.scale run --devices "$(DEVICES)"
+
+.PHONY: mac-check e3-calibrate
+MODE ?= FLAT
+mac-check:
+	$(PYTHON) -m scripts.mac_tasks --formal "$(CUTAWAY_WORK)/mac-quality/formal" --output "$(CUTAWAY_WORK)/mac-quality/output"
+
+e3-calibrate: chapter3 native
+	$(PYTHON) -m src.e4 calibrate --devices "$(DEVICES)" --scene six --mode "$(MODE)" --name "$(MODE)"
+
+.PHONY: e3-joint
+e3-joint: chapter3 gpu native
+	$(PYTHON) -m src.e3.batch joint

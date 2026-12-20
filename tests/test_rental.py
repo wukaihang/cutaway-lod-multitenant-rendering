@@ -75,12 +75,12 @@ class RentalTests(unittest.TestCase):
                     pipe.send(dict(id=task[0], begin_ns=now, gpu_done_ns=now))
 
         for n in range(1,5):
-            for policy in ["round_robin","mct"]:
+            for policy in ["round_robin","mct","least_work","shortest_queue","cache_mct"]:
                 args=argparse.Namespace(rate=1500,seconds=.02,seed=3301,sessions=4,scene="mixed",
                                         devices=[c["index"] for c in cards()[:n]],
                                         policy=policy,deadline_ms=1000)
                 rows=e4.trace(args)
-                info={d:dict(calibration={k:dict(median_ms=1.) for k in ("D1","full")})
+                info={d:dict(resident=["D1","full"],load_ns={"D1":10,"full":100},calibration={k:dict(median_ms=1.) for k in ("D1","full")})
                       for d in args.devices}
                 pairs={d:mp.Pipe() for d in args.devices}
                 threads=[Thread(target=answer,args=(b,),daemon=True) for a,b in pairs.values()]
