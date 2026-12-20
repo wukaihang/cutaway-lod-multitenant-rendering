@@ -1,0 +1,62 @@
+{
+  "scene": "D2",
+  "seeds": [
+    3101,
+    3102,
+    3103,
+    3104,
+    3105,
+    3106,
+    3107,
+    3108,
+    3109,
+    3110
+  ],
+  "stations": 215873,
+  "b32_p95_m": [
+    0.08884416172863885,
+    0.2633259981448006,
+    0.18896249609754218,
+    0.42372160108716334,
+    0.06247404701118162,
+    0.07872556754512061,
+    0.17842115436623085,
+    0.09459172884856452,
+    0.2574890263627367,
+    0.10804861203744862
+  ],
+  "b32_median_p95_m": 0.14323488320183975,
+  "sweep_frames": 3000,
+  "cut_ref_over_budget": {
+    "8": 2951,
+    "4": 1240,
+    "2": 66
+  },
+  "median_changed_cut_blocks": 0.0,
+  "sampled_frames": 110,
+  "sampled_blocks": 1505,
+  "background_m": 1.0,
+  "diagnostics": [
+    {
+      "tolerance_m": 0.01,
+      "whole_failed_blocks": 0,
+      "whole_triangles": 255225052,
+      "oracle_triangles": 253056688,
+      "median_gap_pct": 0.5179
+    },
+    {
+      "tolerance_m": 0.1,
+      "whole_failed_blocks": 0,
+      "whole_triangles": 248549210,
+      "oracle_triangles": 240651390,
+      "median_gap_pct": 2.5815
+    },
+    {
+      "tolerance_m": 0.5,
+      "whole_failed_blocks": 0,
+      "whole_triangles": 230594932,
+      "oracle_triangles": 222851174,
+      "median_gap_pct": 4.1928
+    }
+  ]
+}

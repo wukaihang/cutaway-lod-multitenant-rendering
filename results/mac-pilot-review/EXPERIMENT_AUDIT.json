@@ -1,0 +1,103 @@
+{
+  "skill": "experiment-audit",
+  "run_id": "2026-12-20_run01",
+  "project_dir": "/Users/wukaihang/wukaihang/CUG/007.论文/实验/cutaway-lod-multitenant-rendering",
+  "executor": "codex",
+  "executor_model": "GPT-6",
+  "executor_family": "openai",
+  "reviewer_backend": "codex",
+  "tier": "deep",
+  "route_source": "default (reviewer_route.py unavailable)",
+  "started_at": null,
+  "recorded_at": "2026-12-20T17:56:47.842782+08:00",
+  "call_number": 1,
+  "purpose": "pilot",
+  "timestamp": "2026-12-20T17:56:47.842782+08:00",
+  "agent_id": "/root/pilot_audit",
+  "model": "gpt-6-astra",
+  "requested_reviewer_model": "gpt-6-astra",
+  "reported_reviewer_model": null,
+  "reviewer_model": "gpt-6-astra",
+  "reviewer_model_source": "requested",
+  "model_family": "openai",
+  "review_completed": true,
+  "review_scope_complete": true,
+  "verdict": "WARN",
+  "review_independence": "same-family",
+  "acceptance_status": "provisional",
+  "status": "ok",
+  "review_positive": false,
+  "effort": "ultra",
+  "backend": "codex",
+  "tool": "collaboration.spawn_agent",
+  "audit_skill": "experiment-audit",
+  "date": "2026-12-20",
+  "generated_at": "2026-12-20T17:56:47.842782+08:00",
+  "reason_code": "pilot_scope_only",
+  "summary": "仅支持开发轨迹离线分析",
+  "trace_path": "results/mac-pilot-review/.aris/traces/experiment-audit/2026-12-20_run01",
+  "integrity_status": "warn",
+  "overall_verdict": "warn",
+  "claims": [
+    {
+      "id": "C1",
+      "text": "可复算开发轨迹的离散站位误差与理想三角形成本差",
+      "impact": "supported"
+    },
+    {
+      "id": "C2",
+      "text": "已实现在线加速或连续剖面误差保证",
+      "impact": "unsupported"
+    }
+  ],
+  "checks": {
+    "gt_provenance": {
+      "status": "warn",
+      "details": "高程参考来自 QEM 第 0 级 REF，按固定三角形插值，绝非地下实测真值：`scripts/prepare_section_pilot.py:19`、`:30`、`:34`，`scripts/section_pilot.py:44`。文档已正确声明 250 m 原格距与 125 m 插值不能证明厘米级地下精度：`docs/Mac第三章先导验证.md:58`。导出时检查轨迹摘要及 B32 配对：`scripts/prepare_section_pilot.py:52`；但 NPZ 导出字段未保留源网格、选级文件摘要、代码提交或运行环境：`:76`。本地只能复现这些 NPZ，不能完整确认上游档案来源；文档 `:59` 所述与 B33 活动集合核对，也无当前 pilot 文件可独立验证。"
+    },
+    "score_normalization": {
+      "status": "pass",
+      "details": "没有逐方法归一化或重缩放误差，直接计算米制绝对差：`scripts/section_pilot.py:44`。每轨迹先求 P95，再取十条中位数：`:48`、`:72`。成本比较使用相同背景约束、同一活动集合，并计入未采样背景块：`:50`、`:56`–`:67`；节省率为逐轨迹累计成本差除以全块规则成本，再取中位数：`:70`。这是**三角形成本百分比**，不是误差改善或帧时加速比。"
+    },
+    "result_existence": {
+      "status": "pass",
+      "details": "实际读取 3 个 NPZ，并复算全部 **12 份 JSON，逐字段完全一致**。D1/D2/D3 的 P95 中位数分别为 0.017996267、0.143234883、0.017380665 m；1/4 预算超限分别为 518、1240、999 / 3000；默认背景、0.1 m 档节省率为 13.2005%、2.5815%、13.8019%。对应 `results/mac-pilot/D1.json:28`、`:30`、`:48`，D2/D3 同位置；匹配文档 `:52`–`:54`。D1 单轨迹和背景敏感性数字也吻合。全部档位 `whole_failed_blocks=0`，仅证明已采样点通过。"
+    },
+    "dead_code": {
+      "status": "warn",
+      "details": "未发现 pilot 核心分析存在未调用的指标计算；输出指标实际进入返回值：`scripts/section_pilot.py:71`。两个单测均通过，覆盖缺失层级、背景成本、最坏站位与超限检测：`tests/test_section_pilot.py:9`、`:15`。但没有真实索引查询、增量更新、CPU/GPU 帧时、显存或切换稳定性测量。`median_changed_cut_blocks` 只统计相邻帧块集合变化：`scripts/section_pilot.py:36`，不能用其为 0 推断更新成本为 0；文档 `:59` 已说明这一边界。"
+    },
+    "scope": {
+      "status": "warn",
+      "details": "三场景各 10 条**开发轨迹**，固定种子 3101–3110：`scripts/prepare_section_pilot.py:46`。几何精度只取扫切段 11 帧、每层最多 512 站位：`scripts/audit_section.py:18`–`:19`；预算诊断覆盖 300 帧。没有本轮独立留出、性能重复、区间估计或 full 场景。十条轨迹不是十次性能重复。历史正式实验的 3301–3310 与性能指标属于另一路径，不能移用为 pilot 的验证：`docs/第三章.md:9`、`:20`；`Makefile:63`。"
+    },
+    "eval_type": {
+      "status": "warn",
+      "details": "这是**历史 B32 选级误差复算 + 离线 oracle 成本诊断**。oracle 直接使用评测站位全部答案选级：`scripts/section_pilot.py:51`、`:55`、`:62`；没有固定三角形预算下的在线算法比较。文档 `docs/Mac第三章先导验证.md:60`–`:62` 明确且正确标注其乐观性质。它证明“在这些离散点和约束下存在空间”，不证明实现收益或泛化。"
+    }
+  },
+  "audited_input_hashes": {
+    "scripts/section_pilot.py": "sha256:14a00138885696e00a2234cdc4759e12c00d1b6b8dfef8cfe18218e8fe1afc5b",
+    "scripts/prepare_section_pilot.py": "sha256:0bc902e50c929fb3b9634a609a3302e0188aa316b479ae8373e7fec4ef3ca765",
+    "scripts/audit_section.py": "sha256:b8e789663c2a526aebca7307e2bc70082df6075361253b7ad5f555bcc3fc592a",
+    "tests/test_section_pilot.py": "sha256:b15d0828febeb3dbe7c964d2f41b9d66b17d05a6c3f0622b559d359d874f681e",
+    "docs/Mac第三章先导验证.md": "sha256:d9dbee61072e354ac0d8e34b9865086a7ca562a452cb44f02677d226908f76f8",
+    "docs/第三章.md": "sha256:d80f5e4705c3a6fb58dec93f1dd9a63fdb74ba7bebcbd49559e6bf96a17272ce",
+    "Makefile": "sha256:b14c686053c10a42c8669c11419669acc35239b28d052dc72146fe03fce99d95",
+    "results/mac-pilot/D1-bg-0.5.json": "sha256:1118ebd15b48dceb996cbf028c8e583c74c1daf77ad671bf348f8f65fd8ef023",
+    "results/mac-pilot/D1-bg-1.json": "sha256:95fac922c0bc678eab111966cd7a33541dbd8a17f72475022103490257fc7454",
+    "results/mac-pilot/D1-bg-2.json": "sha256:d8f6b0736983c8f196be999ddef393ebc04b3cab0054a136c02c2d9cb004d27a",
+    "results/mac-pilot/D1.json": "sha256:95fac922c0bc678eab111966cd7a33541dbd8a17f72475022103490257fc7454",
+    "results/mac-pilot/D2-bg-0.5.json": "sha256:0e9ded16ee9651deb53092667ee7741e2be3ae2c9cccf021c75bdc218617b0fa",
+    "results/mac-pilot/D2-bg-1.json": "sha256:d35c61f1710f5d73c0bb8560a56369923fdc4b8932a34a876b4ef304414b16ae",
+    "results/mac-pilot/D2-bg-2.json": "sha256:1ac211e7ae8bd201a60d31b55208022e7285aa12d8a19799896b92ef63afa8ab",
+    "results/mac-pilot/D2.json": "sha256:d35c61f1710f5d73c0bb8560a56369923fdc4b8932a34a876b4ef304414b16ae",
+    "results/mac-pilot/D3-bg-0.5.json": "sha256:027637617efec67178d667a64f3c6631594a505d29adaf46a99256eaec01653f",
+    "results/mac-pilot/D3-bg-1.json": "sha256:b12420e681f5805509fa9c42f5200e1a8c22e3fd38e9c42b6d06ee8b4b8aaabc",
+    "results/mac-pilot/D3-bg-2.json": "sha256:9b0f7b13d4a26085da8713ef71682b9b63d7108a29a781b5dc3e669423c39c55",
+    "results/mac-pilot/D3.json": "sha256:b12420e681f5805509fa9c42f5200e1a8c22e3fd38e9c42b6d06ee8b4b8aaabc",
+    "data/mac-pilot/D1.npz": "sha256:4694eb53db8ac3244a3efa13e8afc135c4688ea252ebea4a292dc7de9e915df0",
+    "data/mac-pilot/D2.npz": "sha256:6a72a49767eb599da7fa8ced7851822470735fcad68801e7a1c2886c4177d0ac",
+    "data/mac-pilot/D3.npz": "sha256:11e6bc814e276789b50ef59b38e8cf67df4ecd448db3abb4cab202b68e3f8077"
+  }
+}
