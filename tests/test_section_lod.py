@@ -37,3 +37,24 @@ class SectionTests(unittest.TestCase):
             local.full([1, 0, .001, 0], active)
         with self.assertRaises(ValueError):
             index.selector(np.nan, .1)
+
+    def test_sweep_forward_backward_jump_rotate_and_mask(self):
+        selector = self.example().selector(2., .1)
+        sweep = selector.sweep()
+        offsets = [-1, 0, 1, 1.5, 2, 2.01, 2, 1.5, 1, 0, -1, 3]
+        for normal in ((1, 0), (0, 1), (-1, 1), (.6, -.8)):
+            for i, t in enumerate(offsets):
+                plane = [*normal, 0, -t]
+                for active in ([i % 2, False], [True, True]):
+                    np.testing.assert_array_equal(sweep.step(plane, active), selector.full(plane, active))
+        self.assertEqual(sweep.rebuilds, 4)
+
+    def test_overlapping_constraints_and_no_bad_tiles(self):
+        for tolerance in (0., .1, 2.):
+            selector = self.example().selector(2., tolerance)
+            sweep = selector.sweep()
+            for t in (0., 1., 1.2, 1., .7, 1., 4.):
+                p = [1., 0., 0., -t]
+                levels = sweep.step(p, [True, True])
+                np.testing.assert_array_equal(levels, selector.full(p, [True, True]))
+                levels[:] = -1  # callers may reuse the output buffer

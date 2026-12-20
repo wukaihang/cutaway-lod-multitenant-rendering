@@ -87,3 +87,56 @@ class Selector:
         np.logical_or.at(blocked, self.owner[hits], self.bad[hits])
         pick = np.where(blocked, np.inf, self.costs).argmin(axis=1)
         return np.where(mask, pick, -1).astype(np.int8)
+
+    def sweep(self):
+        return Sweep(self)
+
+
+class Sweep:
+    """One stream per session. A level is blocked iff its overlap count is positive."""
+
+    def __init__(self, selector):
+        self.selector = selector
+        self.normal = None
+        self.rebuilds = 0
+
+    def _rebuild(self, normal, offset):
+        s = self.selector
+        lo, hi = project(s.boxes, normal)
+        self.events = []
+        # At exactly t, include starts at t but do not remove ends at t.
+        for values, side, sign in ((lo, "right", 1), (hi, "left", -1)):
+            order = np.argsort(values)
+            keys = values[order]
+            self.events.append((keys, order, side, sign, keys.searchsorted(offset, side)))
+        hit = (lo <= offset) & (offset <= hi)
+        self.overlaps = np.zeros(s.costs.shape, dtype=np.int32)
+        np.add.at(self.overlaps, s.owner[hit], s.bad[hit])
+        self.pick = np.where(self.overlaps, np.inf, s.costs).argmin(axis=1).astype(np.int8)
+        self.normal = normal
+        self.rebuilds += 1
+
+    def step(self, plane, active):
+        normal, offset = vertical(plane)
+        s = self.selector
+        mask = s._active(active)
+        if normal != self.normal:
+            self._rebuild(normal, offset)
+        else:
+            changed = []
+            for i, (keys, order, side, sign, old) in enumerate(self.events):
+                new = keys.searchsorted(offset, side)
+                if new == old:
+                    continue
+                moved = order[min(old, new):max(old, new)]
+                blocks = s.owner[moved]
+                direction = sign if new > old else -sign
+                np.add.at(self.overlaps, blocks, direction * s.bad[moved])
+                changed.append(blocks)
+                self.events[i] = keys, order, side, sign, new
+            if changed:
+                ids = np.unique(np.concatenate(changed))
+                valid_costs = np.where(self.overlaps[ids], np.inf, s.costs[ids])
+                self.pick[ids] = valid_costs.argmin(axis=1)
+        # Keep counts for inactive tiles too, so newly exposed layers are current.
+        return np.where(mask, self.pick, -1)
