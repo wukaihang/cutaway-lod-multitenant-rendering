@@ -37,7 +37,8 @@ def check_files(folder):
 @contextmanager
 def layers(folder):
     archive, = folder.glob("*.gdb.zip")
-    with tempfile.TemporaryDirectory(dir=DATA) as tmp:
+    BASE.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=BASE) as tmp:
         with zipfile.ZipFile(archive) as z:
             z.extractall(tmp)
         datasets, read = raster_reader()

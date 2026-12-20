@@ -6,6 +6,7 @@ from PIL import Image
 
 from . import pilot
 from .device import create, idle_check
+from .design import SEEDS
 from .gdb import OUT
 from .metrics import csv_write
 from .prepare import ORIGIN, require
@@ -17,7 +18,6 @@ LAYERS = ["Trenton", "Black River", "Saint Peter", "Prairie du Chien"]
 BASINS = ["Michigan", "Powder River", "Williston"]
 PLATES = STORE/"plates"
 SCENES = ("D1","D2","D3")
-from .design import SEEDS
 CONTOURS = [250,100]
 VE = 30
 CUTS = (600,750,899)

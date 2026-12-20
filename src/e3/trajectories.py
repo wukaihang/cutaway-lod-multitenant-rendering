@@ -4,11 +4,11 @@ import json
 
 import numpy as np
 
+from .design import SEEDS
 from .gdb import OUT
 from .prepare import require
 
 FOLDER = OUT.parent/"e3-1"/"trajectories"
-from .design import SEEDS
 SCALE = np.diag([1., 1., 12., 1.])
 
 

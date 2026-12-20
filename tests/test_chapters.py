@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import numpy as np
+from src.e3 import pilot
 from unittest.mock import patch
 
 from scripts import handoff
@@ -14,6 +16,14 @@ class ChapterTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
+
+    def test_flat_calibration_uses_both_unweighted_errors(self):
+        surface=object.__new__(pilot.Surface)
+        surface.table=np.zeros((1,3,3))
+        surface.table[0,:,2]=[0.,2.,3.]
+        surface.e_pair=np.array([[0.,1.,5.]])
+        self.assertEqual(pilot.METHODS["FLAT"],"fch")
+        np.testing.assert_array_equal(surface.scores(None,None,"FLAT"),[[0.,2.,5.]])
 
     def test_isolation(self):
         for unsafe in ("..", "", "foo/bar", "/absolute"):

@@ -1,4 +1,4 @@
-"""Bind a headless EGL worker to a verified rental GPU, never to the lab keeper."""
+"""Bind a headless EGL worker to a verified rental GPU."""
 import csv
 import ctypes as ct
 import fcntl

@@ -176,7 +176,7 @@ def sweep():
             ax.scatter(CUTS,v[list(CUTS)],color=c,ec="white",lw=.8,s=35,zorder=3)
         if j:
             ax.legend(loc="upper right",fontsize=9,ncol=2)
-            ax.set_ylim(0,np.nanmax(curves[0][0][600:])*1.3)
+            ax.set_ylim(bottom=0)
         ax.set(xlim=(593,906),xticks=[600,650,700,750,800,850,899],xlabel="固定相机扫切帧")
         ax.grid(axis="y")
     save(fig,"sweep")

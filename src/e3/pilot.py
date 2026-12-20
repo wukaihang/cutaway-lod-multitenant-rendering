@@ -18,7 +18,7 @@ from .solver import choose, exhaustive
 from .trajectories import FOLDER, view_projection
 
 METHODS = {"REF": "qem", "B31": "qem", "B32": "qem", "B33": "b33",
-           "QEM_CAFE": "qem", "FCH_SSE": "fch", "FCH_CAFE": "fch"}
+           "QEM_CAFE": "qem", "FCH_SSE": "fch", "FCH_CAFE": "fch", "FLAT": "fch"}
 W, H = 1280, 720
 CLIPS = np.linspace(-24000, 24000, 24)
 TARGET = np.array([132000., 52000., -2300.])
@@ -121,6 +121,8 @@ class Surface:
 
     def scores(self, matrix, plane, mode):
         ez = self.table[:,:,2]
+        if mode == "FLAT":
+            return np.maximum(ez, self.e_pair)
         if mode in ("B32", "B33", "FCH_SSE"):
             w = matrix[3]
             corner = np.where(w[:3]>=0, self.bounds[:,0], self.bounds[:,1])
