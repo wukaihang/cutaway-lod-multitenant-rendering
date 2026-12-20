@@ -1,6 +1,6 @@
 # 委托 Mac Code Agent 的任务
 
-在 `research/mesh-chapters` 分支先同步远端。阅读[研究交接](../docs/研究交接.md)与[Mac 操作说明](../docs/Mac第三章先导验证.md)。设备 M5、24 GB 统一内存。只使用 CPU 与开发集 3101–3110，工作目录为 `~/cutaway-work/mac-quality`。
+在 `master` 分支先同步远端。阅读[研究交接](../docs/研究交接.md)与[Mac 操作说明](../docs/Mac第三章先导验证.md)。设备 M5、24 GB 统一内存。只使用 CPU 与开发集 3101–3110，工作目录为 `~/cutaway-work/mac-quality`。
 
 ## 任务与验收
 

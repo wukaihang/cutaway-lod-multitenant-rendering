@@ -5,7 +5,7 @@
 ## 同步与无数据检查
 
 ```bash
-git switch research/mesh-chapters
+git switch master
 git pull --ff-only
 git rev-parse HEAD
 export CUTAWAY_WORK="$HOME/cutaway-work"
