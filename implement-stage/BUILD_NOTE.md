@@ -1,0 +1,20 @@
+# 构建记录
+
+| 阶段 | 目标 | 验收 | 优先级 |
+|---|---|---|---|
+| F0 | Mac 数据入口与 B32 成本 | python -m scripts.section_replay data/mac-pilot/D1.npz | MUST |
+| F1 | 全量选级与全块基线 | python -m unittest tests.test_section_lod | MUST |
+| F2 | 增量与闭区间回归 | python -m unittest tests.test_section_lod | MUST |
+| F3 | packed 网格构建和加载 | python -m unittest tests.test_section_lod | MUST |
+| F4 | 逐帧验证与测量 | python -m unittest discover -s tests | MUST |
+
+## Run record
+
+## Deferred
+
+GPU 计时、精确交线叠加、正式留出轨迹和跨章调度另行实验。
+
+## Blockers
+
+本机仅有开发集压缩输入，无三盆地 packed 原始网格。
+F0 通过。D1 命令退出 0，生成 /private/tmp/section_smoke.json。
