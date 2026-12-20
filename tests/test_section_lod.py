@@ -12,3 +12,28 @@ class SectionTests(unittest.TestCase):
         self.assertEqual(cost(count, np.array([1, 0, -1])), (14, 20))
         with self.assertRaises(ValueError):
             cost(count, np.array([1, 0, 1]))
+
+    def example(self):
+        from src.e3.section import SectionIndex
+        return SectionIndex(
+            count=np.array([[100, 30, 10], [50, 20, 0]]),
+            surface=np.array([[0, .4, 1.5], [0, .2, np.inf]]),
+            bounds=np.array([[0, 0, 0, 2, 1, 1], [1, 1, 0, 2, 2, 1]]),
+            owner=np.array([0, 0, 1]),
+            boxes=np.array([[0, 0, 1, 1], [1, 0, 2, 1], [1, 1, 2, 2]]),
+            error=np.array([[0, .05, 0], [0, .4, 1.5], [0, .2, np.inf]]))
+
+    def test_subregions_and_background(self):
+        index = self.example()
+        active = np.array([True, True])
+        local = index.selector(1., .1)
+        whole = index.whole().selector(1., .1)
+        plane = [1, 0, 0, -.5]
+        np.testing.assert_array_equal(local.full(plane, active), [1, 1])
+        np.testing.assert_array_equal(whole.full(plane, active), [0, 1])
+        np.testing.assert_array_equal(local.full([1, 0, 0, -1], active), [0, 0])
+        np.testing.assert_array_equal(local.full([1, 0, 0, -3], [True, False]), [1, -1])
+        with self.assertRaises(ValueError):
+            local.full([1, 0, .001, 0], active)
+        with self.assertRaises(ValueError):
+            index.selector(np.nan, .1)

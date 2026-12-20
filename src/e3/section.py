@@ -1,0 +1,89 @@
+"""Minimum-cost QEM levels under independent background and section limits."""
+from dataclasses import dataclass
+
+import numpy as np
+
+
+@dataclass(frozen=True)
+class SectionIndex:
+    count: np.ndarray       # block x level, zero means absent
+    surface: np.ndarray     # original lattice maximum per block and level
+    bounds: np.ndarray      # block XYZ min/max
+    owner: np.ndarray       # tile -> block
+    boxes: np.ndarray       # tile XY min/max
+    error: np.ndarray       # tile x level
+
+    def __post_init__(self):
+        n, k = self.count.shape
+        m = len(self.owner)
+        if (self.surface.shape != (n, k) or self.bounds.shape != (n, 6)
+                or self.error.shape != (m, k) or self.boxes.shape != (m, 4)
+                or not np.array_equal(np.unique(self.owner), np.arange(n))
+                or not np.isfinite(self.boxes).all() or not np.isfinite(self.bounds).all()
+                or np.any(self.boxes[:, :2] > self.boxes[:, 2:])
+                or np.any(self.count[:, 0] <= 0) or np.any(self.surface[:, 0] != 0)
+                or np.any(self.error[:, 0] != 0)):
+            raise ValueError("Invalid section index or missing REF")
+        for errors, counts in ((self.surface, self.count), (self.error, self.count[self.owner])):
+            if np.any((counts > 0) & (~np.isfinite(errors) | (errors < 0))):
+                raise ValueError("Invalid residual for existing level")
+
+    @classmethod
+    def from_blocks(cls, count, surface, bounds):
+        return cls(count, surface, bounds, np.arange(len(count)), bounds[:, [0, 1, 3, 4]], surface)
+
+    def whole(self):
+        peak = np.zeros_like(self.surface)
+        np.maximum.at(peak, self.owner, self.error)
+        return SectionIndex(self.count, self.surface, self.bounds, np.arange(len(peak)),
+                            self.bounds[:, [0, 1, 3, 4]], peak)
+
+    def selector(self, background, tolerance):
+        return Selector(self, background, tolerance)
+
+
+def vertical(plane):
+    p = np.asarray(plane, dtype=float)
+    if p.shape != (4,) or not np.isfinite(p).all() or p[2] != 0 or not p[:2].any():
+        raise ValueError("Expected finite vertical cutting plane")
+    return (p[0], p[1]), -p[3]
+
+
+def project(boxes, normal):
+    """Intervals of offsets at which a plane touches each closed XY box."""
+    a, b = normal
+    x, y, u, v = boxes.T
+    if a < 0:
+        x, u = u, x
+    if b < 0:
+        y, v = v, y
+    return a*x + b*y, a*u + b*v
+
+
+class Selector:
+    def __init__(self, index, background, tolerance):
+        if not np.isfinite([background, tolerance]).all() or min(background, tolerance) < 0:
+            raise ValueError("Expected finite nonnegative limits")
+        allowed = (index.count > 0) & (index.surface <= background)
+        self.costs = np.where(allowed, index.count, np.inf)
+        bad = (index.error > tolerance) & allowed[index.owner]
+        keep = bad.any(axis=1)
+        self.owner = index.owner[keep]
+        self.boxes = index.boxes[keep]
+        self.bad = bad[keep]
+
+    def _active(self, active):
+        mask = np.asarray(active, dtype=bool)
+        if mask.shape != (len(self.costs),):
+            raise ValueError("Active mask does not match blocks")
+        return mask
+
+    def full(self, plane, active):
+        normal, offset = vertical(plane)
+        mask = self._active(active)
+        lo, hi = project(self.boxes, normal)
+        hits = np.flatnonzero((lo <= offset) & (offset <= hi) & mask[self.owner])
+        blocked = np.zeros(self.costs.shape, dtype=bool)
+        np.logical_or.at(blocked, self.owner[hits], self.bad[hits])
+        pick = np.where(blocked, np.inf, self.costs).argmin(axis=1)
+        return np.where(mask, pick, -1).astype(np.int8)
