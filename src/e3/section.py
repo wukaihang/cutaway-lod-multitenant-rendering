@@ -3,6 +3,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .solver import choose
+
 
 @dataclass(frozen=True)
 class SectionIndex:
@@ -40,6 +42,31 @@ class SectionIndex:
 
     def selector(self, background, tolerance):
         return Selector(self, background, tolerance)
+
+    def budgeted(self, plane, active, background, divisor):
+        """Minimize the worst predicted section residual at fixed active REF budget."""
+        if divisor not in (2, 4, 8) or not np.isfinite(background) or background < 0:
+            raise ValueError("Invalid budget or background")
+        mask = np.asarray(active, dtype=bool)
+        if mask.shape != (len(self.count),):
+            raise ValueError("Active mask does not match blocks")
+        normal, offset = vertical(plane)
+        lo, hi = project(self.boxes, normal)
+        hits = (lo <= offset) & (offset <= hi) & mask[self.owner]
+        peak = np.zeros_like(self.surface, dtype=float)
+        np.maximum.at(peak, self.owner[hits], self.error[hits])
+        allowed = (self.count > 0) & (self.surface <= background)
+        ids = np.flatnonzero(mask)
+        candidates = [np.flatnonzero(allowed[b]) for b in ids]
+        groups = [[(float(peak[b, k]), int(self.count[b, k])) for k in levels]
+                  for b, levels in zip(ids, candidates)]
+        result = choose(groups, int(self.count[ids, 0].sum()) // divisor)
+        if result is None:
+            return None
+        eps, choices, total = result
+        pick = np.full(len(self.count), -1, dtype=np.int8)
+        pick[ids] = [levels[k] for levels, k in zip(candidates, choices)]
+        return eps, pick, total
 
 
 def vertical(plane):

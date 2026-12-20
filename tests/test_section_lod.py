@@ -58,3 +58,45 @@ class SectionTests(unittest.TestCase):
                 levels = sweep.step(p, [True, True])
                 np.testing.assert_array_equal(levels, selector.full(p, [True, True]))
                 levels[:] = -1  # callers may reuse the output buffer
+
+    def test_replay_does_not_read_station_answers_to_choose_levels(self):
+        from scripts.section_replay import replay
+        index = self.example()
+        data = dict(scene="example", seeds=np.array([3101]), frames=np.array([600, 602]),
+                    planes=np.array([[[1.,0,0,-.5], [1.,0,0,-1.2], [1.,0,0,-.5]]]),
+                    levels=np.array([[[1,1], [1,1], [1,1]]]), frame=np.array([0,1]),
+                    block=np.array([0,0]), height=np.array([[0,.01,1],[0,.3,1]]),
+                    count=index.count, surface=index.surface, bounds=index.bounds)
+        for expected in [1, 0]:
+            report = replay(data, index, 1., .1, budgets=True)
+            row = report["traces"][0]
+            reverse = row["fixed_budget"]["subregions"]
+            self.assertEqual(reverse["4"]["infeasible_frames"], [600, 602])
+            self.assertIsNone(reverse["4"]["p95_m"])
+            self.assertEqual(reverse["2"]["stations"], 2)
+            self.assertEqual(reverse["2"]["over_stations"], expected)
+            self.assertEqual(row["incremental"]["triangles"], 250)
+            self.assertEqual(row["incremental"]["over_stations"], expected)
+            self.assertEqual(row["whole"]["triangles"], 390)
+            self.assertEqual(row["incremental"]["switches"], 4)
+            self.assertEqual(row["incremental"]["over_budget"]["4"], 3)
+            self.assertEqual(row["verified_frames"], 3)
+            data["height"][:,1] = 0
+        data["seeds"][0] = 3301
+        with self.assertRaises(ValueError):
+            replay(data, index, 1., .1)
+
+    def test_reverse_budget_and_infeasible_background(self):
+        index = self.example()
+        active = np.ones(2, bool)
+        p = [1,0,0,-.5]
+        self.assertIsNone(index.budgeted(p, active, 1., 4))
+        eps, levels, total = index.budgeted(p, active, 1., 2)
+        self.assertEqual((eps, total), (.05, 50))
+        np.testing.assert_array_equal(levels, [1, 1])
+        eps, levels, total = index.budgeted(p, active, 2., 4)
+        self.assertEqual((eps, total), (0., 30))
+        np.testing.assert_array_equal(levels, [2, 1])
+        eps, levels, total = index.budgeted([1,0,0,-1.5], active, 2., 4)
+        self.assertEqual((eps, total), (1.5, 30))
+        np.testing.assert_array_equal(levels, [2, 1])
