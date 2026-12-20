@@ -1,0 +1,16 @@
+affine==3.0.1
+attrs==26.1.0
+certifi==2026.11.20
+click==8.5.1
+glcontext==3.3.0
+moderngl==5.13.0
+numpy==2.5.5
+packaging==26.4
+pillow==13.0.0
+pymetis==2025.2.2
+pyogrio==0.13.0
+pyparsing==3.3.4
+rasterio==1.5.2
+scipy==1.18.1
+shapely==2.2.0
+typing_extensions==4.16.0

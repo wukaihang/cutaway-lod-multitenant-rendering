@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Michigan Basin · 地质剖面与可见高差</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 4vw;max-width:1390px;background:#f3f6f5;color:#142f40;font:15px/1.6 system-ui,"Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+small{font-size:13px;color:#496675}h1{font-size:clamp(23px,3vw,34px);line-height:1.35;margin:5px 0 17px}
+h2{font-size:17px;margin:0 0 5px}header,.row,.keys,.choices{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+button,select{font:inherit;color:inherit;padding:5px 12px;border:1px solid #c8d6d9;border-radius:6px;background:white;cursor:pointer}
+button:hover,select:hover{border-color:#087870}button[aria-pressed=true]{background:#07595a;border-color:#07595a;color:#fff}
+.choices{justify-content:flex-start;gap:6px}main{display:grid;grid-template-columns:minmax(0,37fr) minmax(0,63fr);gap:18px;margin:21px 0 14px}
+section{background:white;border:1px solid #dfe7e7;padding:20px;border-radius:12px}
+canvas{display:block;width:100%;margin:12px 0}#map{touch-action:none;cursor:crosshair}#section{cursor:crosshair}
+.keys{font-size:13px;gap:8px;align-items:baseline}.keys span{white-space:nowrap}strong{font-size:16px}
+input{width:100%;accent-color:#087870;margin:13px 0 6px}
+#key{display:inline-block;width:90px;height:7px;background:linear-gradient(to right,#153f64,#208d9c,#e3aa3e,#ec6125,#9f0e2b)}
+.info{color:#496675;font-size:13px;margin:8px 0}.control{padding-top:12px;margin-top:18px;border-top:1px solid #dfe7e7}
+@media(max-width:890px){main{grid-template-columns:1fr}#map{max-width:415px;margin:12px auto}section{padding:14px}body{padding:18px 4vw}}
+</style>
+<header><div><small>第 3 章　/　D1　/　USGS Michigan Basin v2.0</small>
+<h1>沿东西方向查看四层地质剖面</h1></div><button id="reset">重置视图</button></header>
+<div id="sites" class="choices" aria-label="观察位置"></div>
+<main>
+<section>
+<div class="row"><h2>Trenton 高程与评价对</h2><select id="method" aria-label="高差评价方法"><option>B32</option><option>B33</option><option selected>FLAT</option></select></div>
+<small>北向上　·　64 km × 64 km　·　拖动白线改变剖面</small>
+<canvas id="map" width="770" height="770" aria-label="Trenton 层面俯视图和剖切线"></canvas>
+<div class="row"><small>误差 0 m　<i id="key"></i>　≥ 0.10 m</small><strong id="metric"></strong></div>
+<div class="info" id="support"></div>
+</section>
+<section>
+<div class="row"><h2>西 → 东　/　高程（m）</h2><div class="choices" id="scales" aria-label="垂向显示倍率"></div></div>
+<small>在剖面上移动指针可查看各层高程。横向为相对中心的距离（km）。</small>
+<canvas id="section" width="1280" height="750" aria-label="四层高程曲线"></canvas>
+<div class="keys" id="readout"></div>
+<div class="control"><div class="row"><label for="lat">移动剖切线</label><strong id="position"></strong></div>
+<input type="range" min="0" max="256" value="128" id="lat" aria-label="由南向北移动剖面">
+<div class="row"><small>南　−32 km</small><small>中心</small><small>北　+32 km</small></div></div>
+</section>
+</main>
+<p class="info">左图底色从深到浅表示该窗口内 Trenton 高程从低到高，点色表示第 450 帧参考可见配对的高差绝对误差。移动剖切线只改变右侧参考地质剖面，评价点、方法预算和 P95 均固定。地图和剖面按 250 m 间距从参考三角网插值，显示精度 0.1 m，空缺表示无法有效插值。</p>
+<p class="info">垂向倍率只改变显示比例。1 倍为等比例剖面，12 倍对应正式回放的垂向倍率，30 倍对应图 3-2 上排。右图随高程范围居中，曲线吻合时可能相互遮盖。高程和误差来自数字模型。</p>
+<script>
+"use strict";
+const data=/*DATA*/null;
+const el=id=>document.getElementById(id), map=el("map"), plot=el("section");
+const horizons=["Trenton","Black River","Saint Peter","Prairie du Chien"],colors=["#117575","#aa7100","#c44522","#605da4"];
+const relief=document.createElement("canvas");
+relief.width=relief.height=257;
+let site=1,scale=30,cursor=128,z;
+function buttons(id,items,choose) {
+  items.forEach((v,j)=>{const b=document.createElement("button");b.textContent=v;b.onclick=()=>choose(j);el(id).appendChild(b)});
+}
+function mark(id,index){[...el(id).children].forEach((b,j)=>b.setAttribute("aria-pressed",j===index))}
+function decode(s){
+  const u=new DataView(Uint8Array.from(atob(s),x=>x.charCodeAt(0)).buffer);
+  return Float64Array.from({length:257*257},(_,i)=>{let v=u.getInt16(2*i,true);return v===-32768?NaN:v/10-2000});
+}
+function ramp(stops,t){
+  const n=stops.length-1, k=Math.min(n,Math.max(0,t*n)),i=Math.min(n-1,Math.floor(k));
+  return stops[i].map((x,j)=>Math.round(x+(stops[i+1][j]-x)*(k-i)));
+}
+function selectSite(j){
+  site=j;mark("sites",j);
+  z=data[site].z.map(decode);
+  const c=relief.getContext("2d"),im=c.createImageData(257,257);
+  let lo=Infinity,hi=-Infinity;
+  for(let v of z[0])if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  z[0].forEach((v,i)=>{
+    const rgb=Number.isFinite(v)?ramp([[108,151,164],[189,216,210],[245,241,207]],(v-lo)/(hi-lo)):[255,255,255];
+    im.data.set([...rgb,255],4*i);
+  });
+  c.putImageData(im,0,0);
+  el("support").textContent="第 450 帧　·　"+data[j].dots.length.toLocaleString()+" 对可见　·　窗口起伏 "+data[j].relief+" m";
+  paint();
+}
+function line(ctx,x,y,u,v,col,w=1){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()}
+function paint(){
+  const m=map.getContext("2d"),k=el("method").selectedIndex,j=256-Number(el("lat").value);
+  m.drawImage(relief,0,0,770,770);
+  for(const d of data[site].dots){
+    const c=ramp([[21,63,100],[32,141,156],[227,170,62],[236,97,37],[159,14,43]],d[2+k]*10);
+    m.fillStyle="rgb("+c.join(",")+")";m.beginPath();m.arc(385+d[0]*770/64,385-d[1]*770/64,3.8,0,Math.PI*2);m.fill();
+  }
+  const py=1+j*3,px=1+cursor*3;
+  line(m,0,py,770,py,"#142f40",7);line(m,0,py,770,py,"white",4);
+  m.fillStyle="#142f40";m.beginPath();m.arc(px,py,8,0,Math.PI*2);m.fill();
+  el("metric").textContent=data[site].p95[k]===null?"无可见对":"P95　"+data[site].p95[k].toFixed(4)+" m";
+  el("position").textContent=(j===128?"中心":(j<128?"向北 ":"向南 ")+(Math.abs(128-j)*.25).toFixed(2)+" km")+"　/　距中心东西偏移 "+((cursor-128)*.25).toFixed(2)+" km";
+  const c=plot.getContext("2d"),p=z.map(a=>a.slice(j*257,(j+1)*257));
+  const ok=p.flatMap(arr=>Array.from(arr).filter(Number.isFinite));
+  const mid=(Math.min(...ok)+Math.max(...ok))/2;
+  const X=i=>130+1100*i/256,Y=h=>345-(h-mid)*scale*1100/64000;
+  c.clearRect(0,0,1280,750);
+  c.textAlign="center";c.font="24px sans-serif";c.fillStyle="#496675";
+  for(let i=0;i<=256;i+=32){line(c,X(i),20,X(i),670,"#e0e6ea",2);c.fillText(String(i/4-32),X(i),714)}
+  const step=scale===1?10000:scale===12?500:200;
+  c.textAlign="right";
+  for(let h=Math.ceil((mid-320*64000/(scale*1100))/step)*step;Y(h)>=20;h+=step){
+    line(c,128,Y(h),1230,Y(h),"#e0e6ea",2);c.fillText(h,112,Y(h)+8);
+  }
+  line(c,X(cursor),20,X(cursor),670,"#79929f",2);
+  el("readout").replaceChildren();
+  p.forEach((a,l)=>{
+    c.strokeStyle=colors[l];c.lineWidth=4;c.beginPath();let start=true;
+    a.forEach((h,i)=>{if(!Number.isFinite(h)){start=true;return}
+      if(start)c.moveTo(X(i),Y(h));else c.lineTo(X(i),Y(h));start=false});
+    c.stroke();const h=a[cursor],label=document.createElement("span");
+    if(Number.isFinite(h)){c.fillStyle=colors[l];c.beginPath();c.arc(X(cursor),Y(h),7,0,Math.PI*2);c.fill()}
+    label.style.color=colors[l];label.textContent="● "+horizons[l]+" "+(Number.isFinite(h)?h.toFixed(1)+" m":"缺测");
+    el("readout").appendChild(label);
+  });
+  mark("scales",[1,12,30].indexOf(scale));
+}
+buttons("sites",data.map((d,i)=>"ABC"[i]+"　种子 "+d.seed+"　/　"+d.relief+" m"),selectSite);
+buttons("scales",["1 倍","12 倍","30 倍"],i=>{scale=[1,12,30][i];paint()});
+el("method").onchange=paint;el("lat").oninput=paint;
+el("reset").onclick=()=>{scale=30;cursor=128;el("lat").value=128;el("method").selectedIndex=2;selectSite(1)};
+function move(e){
+  const box=map.getBoundingClientRect();el("lat").value=256-Math.round(256*(e.clientY-box.top)/box.height);paint();
+}
+map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);move(e)};
+map.onpointermove=e=>{if(map.hasPointerCapture(e.pointerId))move(e)};
+plot.onpointermove=e=>{const b=plot.getBoundingClientRect();cursor=Math.min(256,Math.max(0,Math.round(((e.clientX-b.left)/b.width*1280-130)*256/1100)));paint()};
+selectSite(1);
+</script>
+</html>
